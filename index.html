@@ -1,0 +1,1905 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gestor d’Etiquetes</title>
+    <link rel="manifest" href="./manifest.json">
+    <link rel="icon" type="image/png" href="./icona.png">
+
+  <meta name="theme-color" content="#0F0F0F">
+
+  <link rel="preconnect" href="https://googleapis.com">
+  <link rel="preconnect" href="https://gstatic.com" crossorigin>
+  <link href="https://googleapis.com" rel="stylesheet">
+  
+       <script>
+    const c = 'https://cdnjs.cloudflare.com/ajax/libs/';
+    const urls = [
+      'https://cdn.tailwindcss.com',
+      c + 'react/18.2.0/umd/react.production.min.js',
+      c + 'react-dom/18.2.0/umd/react-dom.production.min.js',
+      c + 'babel-standalone/7.23.5/babel.min.js'
+    ];
+    let loaded = 0;
+    urls.forEach(u => {
+      const s = document.createElement('script');
+      s.src = u;
+      s.async = false;
+      s.onload = () => {
+        loaded++;
+        if (loaded === urls.length && window.Babel) {
+          window.Babel.transformScriptTags();
+        }
+      };
+      document.head.appendChild(s);
+    });
+  </script>
+
+
+
+
+
+  <style>
+    :root {
+      --bg: #FAF9F6;
+      --surface: #ffffff;
+      --surface-2: #F2EFE9;
+      --surface-3: #EAE6DF;
+      --ink: #0F0F0F;
+      --ink-60: rgba(15,15,15,0.6);
+      --ink-40: rgba(15,15,15,0.4);
+      --line: #E5E0D5;
+      --line-strong: #0F0F0F;
+      --radius-xl: 20px;
+      --radius-lg: 16px;
+      --radius-md: 12px;
+      --shadow-soft: 0 4px 24px rgba(15,15,15,0.06), 0 1px 2px rgba(15,15,15,0.04);
+      --shadow-medium: 0 8px 32px rgba(15,15,15,0.08), 0 2px 8px rgba(15,15,15,0.05);
+    }
+
+    * { font-family: 'Inter', system-ui, -apple-system, sans-serif; box-sizing: border-box; }
+    .mono { font-family: 'JetBrains Mono', monospace; }
+
+    html { background: var(--bg); }
+    body {
+      background: var(--bg);
+      color: var(--ink);
+      margin: 0;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .preview-container { width: 100%; margin: 0; padding: 0; box-sizing: border-box; }
+    .etiquetes-pages { width: 100%; display: flex; flex-direction: column; gap: 24px; box-sizing: border-box; }
+
+    .page {
+      width: 100% !important;
+      max-width: 100% !important;
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      background: white;
+      display: flex;
+      overflow: hidden;
+      border-radius: 16px;
+      border: 1px solid var(--line);
+      box-shadow: var(--shadow-soft);
+    }
+
+    /* FORM-A4-V: 210x297 vertical, 2 etiquetes per pàgina 210x148.5 */
+    .page-a4-v {
+      width: 100%;
+      height: auto;
+      min-height: 760px;
+      display: flex !important;
+      flex-direction: column !important;
+      aspect-ratio: 210 / 297;
+      box-sizing: border-box;
+    }
+    .page-a4-v .etiqueta {
+      width: 100% !important;
+      height: 50% !important;
+      min-height: 148.5mm;
+      max-height: 148.5mm;
+      box-sizing: border-box !important;
+      border: 1px solid #000 !important;
+      display: flex !important;
+      flex-direction: column !important;
+      justify-content: flex-start !important;
+      gap: 2px !important;
+      overflow: hidden !important;
+      padding: 2.5mm !important;
+    }
+
+    /* FORM-A4-A: 297x210 landscape, 1 etiqueta per pàgina */
+    .page-a4-a {
+      width: 100%;
+      height: auto;
+      min-height: 560px;
+      display: flex !important;
+      flex-direction: column !important;
+      aspect-ratio: 297 / 210;
+      box-sizing: border-box;
+    }
+    .page-a4-a .etiqueta {
+      width: 100% !important;
+      min-width: 100% !important;
+      max-width: 100% !important;
+      height: 100% !important;
+      min-height: 210mm;
+      max-height: 210mm;
+      box-sizing: border-box !important;
+      border: 1px solid #000 !important;
+      display: flex !important;
+      flex-direction: column !important;
+      justify-content: flex-start !important;
+      gap: 2px !important;
+      overflow: hidden !important;
+      padding: 3mm !important;
+    }
+
+    .etiqueta {
+      width: 100% !important;
+      max-width: 100% !important;
+      margin: 0 !important;
+      box-sizing: border-box !important;
+      border: 1px solid #000 !important;
+      background: white;
+      color: var(--ink);
+      border-radius: 0;
+      display: flex !important;
+      flex-direction: column !important;
+      justify-content: flex-start !important;
+      gap: 2px !important;
+      padding: 2.5mm 3mm !important;
+      flex: 1 1 auto;
+      overflow: hidden;
+      position: relative;
+      min-height: 0;
+    }
+
+    .field-box {
+      border: 1.2px solid #bbb;
+      border-radius: 12px;
+      padding: 4px 9px !important;
+      background: white;
+      font-size: 18px;
+      line-height: 1.08;
+      white-space: pre-wrap;
+      word-break: break-word;
+      overflow-wrap: anywhere;
+      flex-shrink: 0;
+      margin-bottom: 1px !important;
+    }
+
+    .title-box { margin-top: 0 !important; margin-bottom: 1px !important; padding: 3px 9px !important; }
+    .address-box { margin-top: 1px !important; margin-bottom: 1px !important; padding: 3px 9px !important; }
+    .dual-row { display: flex !important; gap: 3px !important; margin: 1px 0 !important; width: 100% !important; flex-shrink: 0; }
+    .pedido-box, .total-box { margin: 0 !important; padding: 3px 9px !important; }
+
+    .small-box {
+      flex: 1;
+      border: 1.2px solid #bbb;
+      border-radius: 12px;
+      padding: 3px 9px !important;
+      background: white;
+      white-space: pre-wrap;
+      word-break: break-word;
+      overflow-wrap: anywhere;
+      min-width: 0;
+      margin: 0 !important;
+    }
+
+    .field-label {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px !important;
+      line-height: 1 !important;
+      letter-spacing: 0.08em;
+      color: #777;
+      text-transform: uppercase;
+      margin-bottom: 1px !important;
+      padding-bottom: 0 !important;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-weight: 700;
+    }
+    .field-label .icon { font-size: 13px !important; line-height: 1 !important; transform: translateY(-0.5px); }
+    .field-value { font-size: 24px; line-height: 1.05 !important; font-weight: 500; color: var(--ink); overflow-wrap: anywhere; white-space: pre-wrap; }
+
+    .title-box .field-value, .titulo-real {
+      font-size: 38px !important;
+      font-weight: 900 !important;
+      line-height: 1 !important;
+      text-transform: uppercase !important;
+      letter-spacing: -0.03em !important;
+    }
+    .address-box .field-value { font-size: 30px !important; font-weight: 700 !important; line-height: 1.05 !important; }
+    .small-box .field-label { font-size: 12px !important; line-height: 1 !important; margin-bottom: 1px !important; color: #777 !important; text-transform: uppercase !important; }
+    .small-box .field-value, .pedido-box .field-value, .total-box .field-value { font-size: 30px !important; font-weight: 700 !important; line-height: 1.05 !important; color: var(--ink); overflow-wrap: anywhere; }
+
+    .main-row {
+      display: flex !important;
+      justify-content: space-between !important;
+      align-items: flex-end !important;
+      width: 100% !important;
+      gap: 8px !important;
+      margin-top: auto !important;
+      margin-bottom: 0 !important;
+      padding-top: 4px !important;
+      padding-bottom: 0 !important;
+      flex-wrap: nowrap;
+      flex-shrink: 0;
+    }
+    .main-left { display: flex; flex-direction: column; gap: 1px !important; min-width: 0; }
+    .exemplars { font-size: 60px !important; font-weight: 900; line-height: 0.9 !important; letter-spacing: -0.05em; color: var(--ink); }
+    .quantitat-label { font-family: 'JetBrains Mono', monospace; font-size: 11px !important; text-transform: uppercase; letter-spacing: 0.08em; color: #666; line-height: 1 !important; margin: 0 !important; font-weight: 600; }
+
+    .palet-badge-large {
+      font-size: 28px !important;
+      font-weight: 800 !important;
+      background: #f3efe6 !important;
+      border: 1.2px solid #c9b896 !important;
+      border-radius: 12px !important;
+      padding: 5px 12px !important;
+      white-space: nowrap;
+      line-height: 1 !important;
+      color: var(--ink);
+      flex-shrink: 0;
+      margin: 0 !important;
+      letter-spacing: -0.02em;
+    }
+
+    .ean-box, .att-box {
+      border: 1.2px solid #bbb !important;
+      border-radius: 10px !important;
+      padding: 2px 8px !important;
+      margin-top: 0 !important;
+      margin-bottom: 1px !important;
+      background: #fdfcfa !important;
+      font-family: 'JetBrains Mono', monospace;
+      display: flex !important;
+      flex-direction: column !important;
+      gap: 0 !important;
+      flex-shrink: 0;
+      line-height: 1.05 !important;
+    }
+    .ean-box .mono, .att-box .mono { font-size: 11px !important; line-height: 1 !important; margin: 0 !important; font-weight: 700; }
+    .ean-box span:last-child, .att-box span:last-child { font-size: 22px !important; line-height: 1.05 !important; font-weight: 600 !important; }
+
+    .extra-fields-container {
+      display: flex !important;
+      flex-direction: column !important;
+      gap: 1px !important;
+      margin-top: 1px !important;
+      margin-bottom: 1px !important;
+      width: 100% !important;
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow: hidden;
+    }
+    .extra-fields-container .field-box { margin-bottom: 1px !important; }
+    .extra-fields-container .field-box:last-child { margin-bottom: 0 !important; }
+
+    .extra-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 3px !important; margin-top: 0 !important; flex-shrink: 0; }
+    .extra-grid .field-box { padding: 2px 8px !important; margin: 0 !important; margin-bottom: 1px !important; }
+    .extra-grid .field-box .mono { font-size: 11px !important; line-height: 1 !important; margin-bottom: 0 !important; font-weight: 700; }
+    .extra-grid .field-box div:last-child { font-size: 22px !important; line-height: 1.05 !important; font-weight: 600 !important; }
+
+    .page-a4-a .title-box .field-value { font-size: 42px !important; }
+    .page-a4-a .address-box .field-value { font-size: 34px !important; }
+    .page-a4-a .exemplars { font-size: 72px !important; }
+    .page-a4-a .palet-badge-large { font-size: 32px !important; }
+
+    .input-modern {
+      width: 100%;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      font-size: 14px;
+      line-height: 1.4;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+      color: var(--ink);
+      box-sizing: border-box;
+    }
+    .input-modern:focus { border-color: var(--ink); box-shadow: 0 0 0 3px rgba(15,15,15,0.08); }
+    .input-modern::placeholder { color: var(--ink-40); }
+    .textarea-modern { resize: vertical; min-height: 84px; }
+
+    .btn-primary {
+      background: var(--ink);
+      color: white;
+      border-radius: 999px;
+      padding: 12px 20px;
+      font-size: 14px;
+      font-weight: 600;
+      border: 1px solid var(--ink);
+      cursor: pointer;
+      transition: opacity 0.2s, transform 0.1s;
+    }
+    .btn-primary:active { transform: scale(0.98); }
+    .btn-primary:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    .btn-secondary {
+      background: var(--surface);
+      color: var(--ink);
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 11px 18px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: border-color 0.2s, background 0.2s;
+    }
+    .btn-secondary:hover { border-color: var(--ink); background: var(--surface-2); }
+
+    .segmented {
+      background: var(--surface-2);
+      border-radius: 999px;
+      padding: 4px;
+      display: flex;
+      gap: 4px;
+      border: 1px solid var(--line);
+    }
+    .segmented button {
+      flex: 1;
+      border-radius: 999px;
+      padding: 8px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      border: 0;
+      cursor: pointer;
+      background: transparent;
+      color: var(--ink-60);
+      transition: all 0.2s;
+    }
+    .segmented button.active { background: var(--ink); color: white; box-shadow: 0 2px 8px rgba(0,0,0,0.15); }
+
+    .dropdown {
+      position: absolute;
+      top: calc(100% + 8px);
+      left: 0;
+      right: 0;
+      background: white !important;
+      color: black !important;
+      border: 1px solid var(--line-strong);
+      border-radius: 14px;
+      box-shadow: var(--shadow-medium);
+      max-height: 320px;
+      overflow-y: auto;
+      z-index: 30;
+    }
+
+    @media print {
+      html, body { margin: 0 !important; padding: 0 !important; background: white !important; }
+      body[data-format="V"] { width: 210mm !important; }
+      body[data-format="A"] { width: 297mm !important; }
+      .no-print { display: none !important; }
+      main { padding: 0 !important; margin: 0 !important; max-width: none !important; }
+      .preview-container { margin: 0 !important; padding: 0 !important; width: 100% !important; max-width: 100% !important; box-shadow: none !important; border: none !important; background: white !important; }
+      .etiquetes-pages { width: 100% !important; margin: 0 !important; padding: 0 !important; gap: 0 !important; background: white !important; }
+      .page { margin: 0 !important; padding: 0 !important; box-shadow: none !important; border: none !important; border-radius: 0 !important; page-break-after: always !important; break-after: page !important; overflow: hidden !important; background: white !important; }
+      .page:last-child { page-break-after: avoid !important; break-after: avoid !important; }
+      .page-a4-v { width: 210mm !important; height: 297mm !important; min-height: 297mm !important; max-height: 297mm !important; aspect-ratio: auto !important; display: flex !important; flex-direction: column !important; }
+      .page-a4-v .etiqueta { width: 100% !important; height: 50% !important; min-height: 148.5mm !important; max-height: 148.5mm !important; max-width: 100% !important; margin: 0 !important; border-radius: 0 !important; border: 1px solid black !important; box-sizing: border-box !important; display: flex !important; flex-direction: column !important; justify-content: flex-start !important; page-break-inside: avoid !important; break-inside: avoid !important; padding: 2.5mm !important; gap: 2px !important; overflow: hidden !important; }
+      .page-a4-a { width: 297mm !important; height: 209.5mm !important; min-height: 209.5mm !important; max-height: 209.5mm !important; aspect-ratio: auto !important; display: flex !important; flex-direction: column !important; }
+      .page-a4-a .etiqueta { width: 100% !important; min-width: 100% !important; max-width: 100% !important; height: 100% !important; min-height: 209.5mm !important; max-height: 209.5mm !important; border-radius: 0 !important; border: 1px solid black !important; box-sizing: border-box !important; display: flex !important; flex-direction: column !important; justify-content: flex-start !important; page-break-inside: avoid !important; break-inside: avoid !important; padding: 3mm !important; gap: 2px !important; overflow: hidden !important; }
+      .field-box, .ean-box, .att-box, .palet-badge-large, .small-box { border-color: black !important; }
+    }
+    
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useEffect, useMemo, useRef, useState } = React;
+    function getUnitLabel(lang, type, plural) {
+      if (lang === 'CAT') {
+        if (type === 'palet') return plural ? 'palets' : 'palet';
+        return plural ? 'caixes' : 'caixa';
+      } else {
+        if (type === 'palet') return plural ? 'palets' : 'palet';
+        return plural ? 'cajas' : 'caja';
+      }
+    }
+    function capitalize(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+
+    function decodeXml(s) {
+      return s
+        .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&')
+        .replace(/&quot;/g, '"').replace(/&apos;/g, "'")
+        .replace(/&#(\d+);/g, (_, n) => String.fromCharCode(parseInt(n, 10)))
+        .replace(/&#x([0-9a-fA-F]+);/g, (_, h) => String.fromCharCode(parseInt(h, 16)));
+    }
+    function parseSharedStrings(xml) {
+      if (!xml) return [];
+      const strings = [];
+      const siRegex = /<si>([\s\S]*?)<\/si>/gi;
+      let m;
+      while ((m = siRegex.exec(xml)) !== null) {
+        const inside = m[1];
+        const tRegex = /<t[^>]*>([\s\S]*?)<\/t>/gi;
+        let tm;
+        let combined = '';
+        while ((tm = tRegex.exec(inside)) !== null) combined += decodeXml(tm[1]);
+        strings.push(combined);
+      }
+      if (strings.length === 0) {
+        const tRegex2 = /<t[^>]*>([\s\S]*?)<\/t>/gi;
+        while ((m = tRegex2.exec(xml)) !== null) strings.push(decodeXml(m[1]));
+      }
+      return strings;
+    }
+    function parseSheetColumnA(xml, sharedStrings) {
+      const results = [];
+      const cRegex = /<c([^>]*?)>([\s\S]*?)<\/c>/gi;
+      let m;
+      while ((m = cRegex.exec(xml)) !== null) {
+        const attrs = m[1]; const inner = m[2];
+        const rMatch = /r="([A-Z]+)(\d+)"/.exec(attrs);
+        if (!rMatch) continue;
+        const col = rMatch[1]; const row = parseInt(rMatch[2], 10);
+        if (col !== 'A') continue;
+        let value = '';
+        if (/t="s"/.test(attrs)) {
+          const vMatch = /<v>(\d+)<\/v>/.exec(inner);
+          if (vMatch) { const idx = parseInt(vMatch[1], 10); value = (sharedStrings[idx] || '').trim(); }
+        } else if (/<is>/.test(inner) || /t="inlineStr"/.test(attrs)) {
+          const tMatch = /<t[^>]*>([\s\S]*?)<\/t>/.exec(inner);
+          if (tMatch) value = decodeXml(tMatch[1]).trim();
+        } else {
+          const vMatch = /<v>([\s\S]*?)<\/v>/.exec(inner);
+          if (vMatch) value = decodeXml(vMatch[1]).trim();
+        }
+        if (value) results.push({ row, val: value });
+      }
+      results.sort((a, b) => a.row - b.row);
+      return results.map(r => r.val);
+    }
+
+    function parseCellRawValue(inner, attrs, sharedStrings) {
+      if (/t="s"/.test(attrs)) {
+        const vMatch = /<v>(\d+)<\/v>/.exec(inner);
+        if (vMatch) {
+          const idx = parseInt(vMatch[1], 10);
+          return (sharedStrings[idx] || '').trim();
+        }
+      }
+      if (/<is>/.test(inner) || /t="inlineStr"/.test(attrs)) {
+        const tRegex = /<t[^>]*>([\s\S]*?)<\/t>/gi;
+        let combined = ''; let tm;
+        while ((tm = tRegex.exec(inner)) !== null) combined += decodeXml(tm[1]);
+        if (combined) return combined.trim();
+        const m2 = /<t[^>]*>([\s\S]*?)<\/t>/.exec(inner);
+        if (m2) return decodeXml(m2[1]).trim();
+      }
+      const vMatch = /<v>([\s\S]*?)<\/v>/.exec(inner);
+      if (vMatch) return decodeXml(vMatch[1]).trim();
+      const tMatch = /<t[^>]*>([\s\S]*?)<\/t>/.exec(inner);
+      if (tMatch) return decodeXml(tMatch[1]).trim();
+      return inner.trim();
+    }
+
+    function parseSheetAllRows(xml, sharedStrings) {
+      const rows = {};
+      const cRegex = /<c[^>]*r="([A-Z]+)(\d+)"[^>]*>([\s\S]*?)<\/c>/gi;
+      let m;
+      while ((m = cRegex.exec(xml)) !== null) {
+        const col = m[1];
+        const rowNum = parseInt(m[2], 10);
+        const inner = m[3] || '';
+        const fullMatch = m[0];
+        const val = parseCellRawValue(inner, fullMatch, sharedStrings).trim();
+        if (!val) continue;
+        if (!rows[rowNum]) rows[rowNum] = {};
+        rows[rowNum][col] = val;
+      }
+      return rows;
+    }
+
+    function extractPlanningFromRows(rows) {
+      const map = {};
+      const sortedRowNums = Object.keys(rows).map(n => parseInt(n, 10)).sort((a, b) => a - b);
+      const OT_RE = /^\d{4,6}$/;
+
+      function getFirstTokenOT(atValue) {
+        if (!atValue) return null;
+        const first = atValue.trim().split(/\s+/)[0]?.trim() || '';
+        if (OT_RE.test(first)) return first;
+        return null;
+      }
+
+      function extractEANFromRow(row, priorityCols) {
+        for (const col of priorityCols) {
+          const raw = (row[col] || '').toString().trim();
+          if (!raw || raw.includes('%')) continue;
+          const m = raw.match(/\d{13}/);
+          if (!m) continue;
+          const ean = m[0];
+          if (/^97\d{11}$/.test(ean) || /^84\d{11}$/.test(ean) || /^978/.test(ean) || /^979/.test(ean)) return ean;
+        }
+        for (const [, valRaw] of Object.entries(row)) {
+          const val = (valRaw || '').toString().trim();
+          if (!val || val.includes('%') || val.length < 13) continue;
+          const all = val.match(/\d{13}/g);
+          if (!all) continue;
+          for (const ean of all) {
+            if (/^97\d{11}$/.test(ean) || /^84\d{11}$/.test(ean)) return ean;
+          }
+        }
+        return '';
+      }
+
+      const EAN_PRIORITY = ['AV','AW','AX','AY','AZ','BA'];
+
+      for (const rowNum of sortedRowNums) {
+        const row = rows[rowNum];
+        if (!row || rowNum <= 4) continue;
+
+        let leftOT = null;
+        const rawA = (row['A'] || '').toString().trim().replace(/\s+/g, ' ').trim();
+        if (OT_RE.test(rawA)) leftOT = rawA;
+        else {
+          const rawAT = (row['AT'] || '').toString().trim();
+          if (rawAT) {
+            const tok = getFirstTokenOT(rawAT);
+            if (tok) leftOT = tok;
+          }
+        }
+
+        let leftTrabajo = (row['C'] || '').toString().trim() || (row['B'] || '').toString().trim() || (row['D'] || '').toString().trim();
+
+        if (leftOT && leftTrabajo && leftTrabajo.length > 2) {
+          const low = leftTrabajo.toLowerCase();
+          if (low !== 'ot' && !low.includes('tipo') && !low.includes('trabajo') && !map[leftOT]) {
+            map[leftOT] = { titulo: leftTrabajo, ean: extractEANFromRow(row, EAN_PRIORITY) };
+          }
+        }
+
+        const rawBF = (row['BF'] || '').toString().trim().replace(/\s+/g, ' ').trim();
+        let rightOT = OT_RE.test(rawBF) ? rawBF : null;
+        let rightTrabajo = (row['BH'] || '').toString().trim() || (row['BG'] || '').toString().trim() || (row['BI'] || '').toString().trim() || (row['BJ'] || '').toString().trim();
+
+        if (rightOT && rightTrabajo && rightTrabajo.length > 2) {
+          const lowR = rightTrabajo.toLowerCase();
+          if (lowR !== 'ot' && !lowR.includes('tipo') && !lowR.includes('trabajo') && !map[rightOT]) {
+            map[rightOT] = { titulo: rightTrabajo, ean: extractEANFromRow(row, ['BO','BN','BM','AV','AW']) };
+          }
+        }
+      }
+      return map;
+    }
+
+    function readU16LE(d, o) { return d[o] | (d[o + 1] << 8); }
+    function readU32LE(d, o) { return (d[o] | (d[o + 1] << 8) | (d[o + 2] << 16) | (d[o + 3] << 24)) >>> 0; }
+    function findEOCD(data) {
+      const minEOCD = 22; const maxComment = 0xffff;
+      const start = Math.max(0, data.length - minEOCD - maxComment);
+      for (let i = data.length - minEOCD; i >= start; i--) {
+        if (data[i] === 0x50 && data[i + 1] === 0x4b && data[i + 2] === 0x05 && data[i + 3] === 0x06) {
+          const commentLen = readU16LE(data, i + 20);
+          if (i + 22 + commentLen <= data.length) {
+            return { centralCount: readU16LE(data, i + 10), centralSize: readU32LE(data, i + 12), centralOffset: readU32LE(data, i + 16), eocdOffset: i };
+          }
+        }
+      }
+      return null;
+    }
+    function parseCentralDir(data, centralOffset, count) {
+      const entries = [];
+      let offset = centralOffset;
+      for (let k = 0; k < count; k++) {
+        if (offset + 46 > data.length) break;
+        const sig = readU32LE(data, offset);
+        if (sig !== 0x02014b50) break;
+        const compMethod = readU16LE(data, offset + 10);
+        const compSize = readU32LE(data, offset + 20);
+        const uncompSize = readU32LE(data, offset + 24);
+        const fnameLen = readU16LE(data, offset + 28);
+        const extraLen = readU16LE(data, offset + 30);
+        const commentLen = readU16LE(data, offset + 32);
+        const localOffset = readU32LE(data, offset + 42);
+        const fnameStart = offset + 46;
+        const filenameBytes = data.subarray(fnameStart, fnameStart + fnameLen);
+        const filename = new TextDecoder().decode(filenameBytes);
+        entries.push({ filename, compMethod, compSize, uncompSize, localOffset });
+        offset = fnameStart + fnameLen + extraLen + commentLen;
+      }
+      return entries;
+    }
+    function getLocalFileData(data, entry) {
+      const offset = entry.localOffset;
+      const sig = readU32LE(data, offset);
+      if (sig !== 0x04034b50) throw new Error('bad local header');
+      const compSizeLocal = readU32LE(data, offset + 18);
+      const fnameLen = readU16LE(data, offset + 26);
+      const extraLen = readU16LE(data, offset + 28);
+      const dataStart = offset + 30 + fnameLen + extraLen;
+      const compSize = entry.compSize || compSizeLocal;
+      const compData = data.subarray(dataStart, dataStart + compSize);
+      return { method: entry.compMethod, compData, uncompSize: entry.uncompSize };
+    }
+    async function inflateData(compData, method) {
+      if (method === 0) return compData;
+      if (method === 8) {
+        const DS = globalThis.DecompressionStream;
+        if (!DS) throw new Error('no DecompressionStream');
+        try {
+          const ds = new DS('deflate-raw');
+          const stream = new Blob([compData]).stream().pipeThrough(ds);
+          const buf = await new Response(stream).arrayBuffer();
+          return new Uint8Array(buf);
+        } catch {
+          const ds2 = new DS('deflate');
+          const stream2 = new Blob([compData]).stream().pipeThrough(ds2);
+          const buf2 = await new Response(stream2).arrayBuffer();
+          return new Uint8Array(buf2);
+        }
+      }
+      throw new Error('unsupported method ' + method);
+    }
+
+    function parseWorkbookRels(xml) {
+      const map = {};
+      if (!xml) return map;
+      const relRe = /<Relationship[^>]*>/gi;
+      let m;
+      while ((m = relRe.exec(xml)) !== null) {
+        const tag = m[0];
+        const idMatch = /Id="([^"]+)"/.exec(tag);
+        const targetMatch = /Target="([^"]+)"/.exec(tag);
+        if (idMatch && targetMatch) map[idMatch[1]] = targetMatch[1];
+      }
+      return map;
+    }
+    function parseWorkbookSheetRIds(xml) {
+      const out = [];
+      if (!xml) return out;
+      const sheetRe = /<sheet[^>]*>/gi;
+      let m;
+      while ((m = sheetRe.exec(xml)) !== null) {
+        const tag = m[0];
+        const nameMatch = /name="([^"]+)"/.exec(tag);
+        let rId = '';
+        const rMatch = /r:id="([^"]+)"/i.exec(tag);
+        if (rMatch) rId = rMatch[1];
+        if (nameMatch) out.push({ name: decodeXml(nameMatch[1]), rId });
+      }
+      return out;
+    }
+
+    async function extractXLSXFiles(file) {
+      const buf = await file.arrayBuffer();
+      const data = new Uint8Array(buf);
+      const eocd = findEOCD(data);
+      if (!eocd) throw new Error('No EOCD');
+      const entries = parseCentralDir(data, eocd.centralOffset, eocd.centralCount);
+
+      const ssEntry = entries.find(e => e.filename.toLowerCase().endsWith('sharedstrings.xml'));
+      const wbEntry = entries.find(e => e.filename.toLowerCase() === 'xl/workbook.xml');
+      const wbRelsEntry = entries.find(e => e.filename.toLowerCase() === 'xl/_rels/workbook.xml.rels' || e.filename.toLowerCase().endsWith('workbook.xml.rels'));
+      const sheetEntries = entries.filter(e => /xl\/worksheets\/sheet\d+\.xml/i.test(e.filename)).sort((a,b)=>a.filename.localeCompare(b.filename));
+
+      let sharedStringsXml, workbookXml, workbookRelsXml;
+      let allSheets = [];
+
+      if (ssEntry) {
+        const local = getLocalFileData(data, ssEntry);
+        sharedStringsXml = new TextDecoder().decode(await inflateData(local.compData, local.method));
+      }
+      if (wbEntry) {
+        const local = getLocalFileData(data, wbEntry);
+        workbookXml = new TextDecoder().decode(await inflateData(local.compData, local.method));
+      }
+      if (wbRelsEntry) {
+        const local = getLocalFileData(data, wbRelsEntry);
+        workbookRelsXml = new TextDecoder().decode(await inflateData(local.compData, local.method));
+      }
+
+      for (let i = 0; i < sheetEntries.length; i++) {
+        const se = sheetEntries[i];
+        const local = getLocalFileData(data, se);
+        const xml = new TextDecoder().decode(await inflateData(local.compData, local.method));
+        allSheets.push({ name: se.filename, xml, filename: se.filename });
+      }
+      return { sharedStringsXml, workbookXml, workbookRelsXml, allSheets, entries };
+    }
+
+    async function getAddressesFromXLSX(file) {
+      const { sharedStringsXml, allSheets } = await extractXLSXFiles(file);
+      if (!allSheets || allSheets.length === 0) throw new Error('No sheet');
+      const ss = parseSharedStrings(sharedStringsXml);
+      const colA = parseSheetColumnA(allSheets[0].xml, ss);
+      let filtered = colA.map(s => s.replace(/\r/g, '').trim()).filter(s => s.length > 3);
+      if (filtered.length > 0) {
+        const firstLow = filtered[0].toLowerCase();
+        if (firstLow.includes('adre') || firstLow.includes('dire') || firstLow.includes('address')) filtered = filtered.slice(1);
+      }
+      return filtered;
+    }
+    function getAddressesFromCSV(text) {
+      const lines = text.split(/\r?\n/);
+      const out = [];
+      for (let line of lines) {
+        if (!line.trim()) continue;
+        const parts = line.split(/[;\t,|]/);
+        let first = (parts[0] || '').trim().replace(/^["']|["']$/g, '').replace(/^"|"$/g, '').replace(/\r/g, '').trim();
+        if (first.length > 3) out.push(first);
+      }
+      if (out.length > 0) {
+        const firstLow = out[0].toLowerCase();
+        if (firstLow.includes('adre') || firstLow.includes('dire') || firstLow.includes('address')) out.shift();
+      }
+      return out;
+    }
+    async function getPlanningFromXLSX(file) {
+      const { sharedStringsXml, workbookXml, workbookRelsXml, allSheets } = await extractXLSXFiles(file);
+      const ss = parseSharedStrings(sharedStringsXml);
+      const relsMap = parseWorkbookRels(workbookRelsXml);
+      const sheetInfos = parseWorkbookSheetRIds(workbookXml);
+
+      let chosenXml = null;
+      let chosenName = 'PLANNING';
+      let chosenFilename = '';
+
+      const planningInfo = sheetInfos.find(s => {
+        const low = s.name.toLowerCase().trim();
+        return low === 'planning' || low.includes('planning');
+      });
+
+      if (planningInfo) {
+        const target = relsMap[planningInfo.rId];
+        if (target) {
+          const fullTarget = target.startsWith('xl/') ? target : 'xl/' + target.replace(/^\//,'');
+          let found = allSheets.find(s => s.filename === fullTarget || s.filename.endsWith('/'+target) || s.filename.endsWith(target) || s.filename === target);
+          if (!found) {
+            const leaf = target.split('/').pop() || target;
+            found = allSheets.find(s => s.filename.endsWith(leaf) || s.filename.includes(leaf));
+          }
+          if (found) { chosenXml = found.xml; chosenFilename = found.filename; chosenName = planningInfo.name; }
+        }
+        if (!chosenXml && allSheets.length > 0) {
+          chosenXml = allSheets[0].xml; chosenFilename = allSheets[0].filename; chosenName = planningInfo.name;
+        }
+      }
+
+      if (!chosenXml) {
+        const list = sheetInfos.map(s=>s.name).join(', ');
+        throw new Error(`No s'ha trobat la pestanya PLANNING. Fulles: [${list}]`);
+      }
+
+      const rows = parseSheetAllRows(chosenXml, ss);
+      const map = extractPlanningFromRows(rows);
+      if (Object.keys(map).length === 0) {
+        throw new Error(`No s'han trobat OTs a PLANNING (A=OT + AT fallback + BF). Fitxer ${chosenFilename}`);
+      }
+      return { map, sheetName: chosenName };
+    }
+
+    function getPlanningFromCSV(text) {
+      const lines = text.split(/\r?\n/).filter(l => l.trim().length > 0);
+      const map = {};
+      if (lines.length === 0) return { map, sheetName: 'csv' };
+
+      const detectDelim = (line) => {
+        if (line.includes(';')) return ';';
+        if (line.includes('\t')) return '\t';
+        if (line.includes('|')) return '|';
+        if (line.includes(',')) return ',';
+        return ';';
+      };
+
+      for (let i = 0; i < lines.length; i++) {
+        if (!lines[i].trim()) continue;
+        const delim = detectDelim(lines[i]);
+        let parts = lines[i].split(delim).map(p => p.trim().replace(/^"|"$/g, '').trim());
+        let ot = (parts[0] || '').toString().trim();
+        if (!ot) continue;
+        const low = ot.toLowerCase();
+        if (low === 'ot' || low.includes('tipo') || low.includes('trabajo') || ot.length < 3) continue;
+
+        let trabajo = (parts[2] || parts[1] || '').trim();
+        if (!trabajo || trabajo.length <= 2) continue;
+
+        let ean = '';
+        const mLine = lines[i].match(/\d{13}/);
+        if (mLine && !lines[i].includes('%')) ean = mLine[0];
+        map[ot] = { titulo: trabajo, ean };
+      }
+      return { map, sheetName: 'csv' };
+    }
+        function Ean13Barcode({ code }) {
+      const clean = String(code || '').replace(/\D/g, '');
+      if (clean.length !== 13) return null;
+
+      const L = ['0001101','0011001','0010011','0111101','0100011','0110001','0101111','0111011','0110111','0001011'];
+      const G = ['0100111','0110011','0011011','0100001','0011101','0111001','0000101','0010001','0001001','0010111'];
+      const R = ['1110010','1100110','1101100','1000010','1011100','1001110','1010000','1000100','1001000','1110100'];
+      const PARITY = ['LLLLLL','LLGLGG','LLGGLG','LLGGGL','LGLLGG','LGGLLG','LGGGLL','LGLGLG','LGLGGL','LGGLGL'];
+
+      const first = parseInt(clean[0], 10);
+      const pattern = PARITY[first];
+      let bits = '101';
+      for (let i = 1; i <= 6; i++) {
+        const d = parseInt(clean[i], 10);
+        bits += pattern[i - 1] === 'L' ? L[d] : G[d];
+      }
+      bits += '01010';
+      for (let i = 7; i <= 12; i++) {
+        bits += R[parseInt(clean[i], 10)];
+      }
+      bits += '101';
+
+      const bars = [];
+      for (let i = 0; i < bits.length; i++) {
+        if (bits[i] === '1') {
+          const isGuard = i < 3 || (i >= 45 && i < 50) || i >= 92;
+          bars.push(
+            <rect key={i} x={i * 2} y={0} width={2} height={isGuard ? 44 : 38} fill="#000" />
+          );
+        }
+      }
+
+      return (
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', marginTop: '2px' }}>
+          <svg viewBox="0 0 190 46" style={{ width: '170px', height: '40px', display: 'block' }}>
+            {bars}
+          </svg>
+        </div>
+      );
+    }
+
+          function App() {
+      const [lang, setLang] = useState('CAT');
+      const [unitType, setUnitType] = useState('palet');
+      const [formFormat, setFormFormat] = useState('V');
+      const [showBarcode, setShowBarcode] = useState(true);
+
+
+      const [titol, setTitol] = useState('');
+      const [comanda, setComanda] = useState('');
+      const [destinatari, setDestinatari] = useState('');
+      const [perUnit, setPerUnit] = useState('');
+      const [totalUnits, setTotalUnits] = useState('');
+      const [tria, setTria] = useState(null);
+      const [showSobraModal, setShowSobraModal] = useState(false);
+
+      const [adreces, setAdreces] = useState([]);
+      const [planningMap, setPlanningMap] = useState({});
+      const [showDropdown, setShowDropdown] = useState(false);
+      const [dropdownFilter, setDropdownFilter] = useState('');
+      const [showAddressModal, setShowAddressModal] = useState(false);
+      const [addressSearch, setAddressSearch] = useState('');
+      const [newAddressInput, setNewAddressInput] = useState('');
+      const [importStatus, setImportStatus] = useState('');
+      const [planningStatus, setPlanningStatus] = useState('');
+
+      const [extraFields, setExtraFields] = useState([]);
+      const [etiquetes, setEtiquetes] = useState([]);
+      const [historial, setHistorial] = useState([]);
+      const [isDesant, setIsDesant] = useState(false);
+      const [showConfirmAdreces, setShowConfirmAdreces] = useState(false);
+      const [showConfirmPlanning, setShowConfirmPlanning] = useState(false);
+
+      const previewRef = useRef(null);
+      const firstEtiquetaRef = useRef(null);
+      const fileInputRef = useRef(null);
+      const planningInputRef = useRef(null);
+      const destiRef = useRef(null);
+
+      const unitSingular = useMemo(() => getUnitLabel(lang, unitType, false), [lang, unitType]);
+      const unitPlural = useMemo(() => getUnitLabel(lang, unitType, true), [lang, unitType]);
+      const UnitSingular = useMemo(() => capitalize(unitSingular), [unitSingular]);
+      const UNIT_PLURAL = useMemo(() => unitPlural.toUpperCase(), [unitPlural]);
+
+      const t = useMemo(() => {
+        const d = {
+          CAT: {
+            appTitle: 'Gestor d’Etiquetes',
+            novaEtiqueta: 'Nova etiqueta',
+            tipusUnitat: 'Tipus d’unitat',
+            palets: 'Palets',
+            caixes: 'Caixes',
+            titolLabel: 'Títol',
+            titolPh: 'Ex: Ref. Producte / Client',
+            comandaLabel: 'Comanda / Albarà',
+            comandaPh: 'Ex: CMD-1234',
+            destiLabel: 'Destinatari',
+            destiPh: 'Nom, adreça, observacions...',
+            veureAdreces: 'Veure adreces',
+            importarAdreces: 'IMPORTAR ADRECES',
+            perUnitLabel: `Per ${unitSingular}`,
+            perUnitHint: `Ex. per ${unitSingular}`,
+            totalLabel: 'Total unitats',
+            totalHint: 'Ex: 100',
+            paletsComplets: `${UNIT_PLURAL} COMPLETS`,
+            resta: (n) => `Resta: ${n} unitats`,
+            triaFeta: 'Què fem amb la resta?',
+            addToLast: `Afegir a l’últim ${unitSingular}`,
+            createNew: `Crear nou ${unitSingular}`,
+            triaAddMsg: (c, last, up) => `→ ${c} ${up}, últim amb ${last} ex.`,
+            triaNewMsg: (c, r, up) => `→ ${c} ${up} complets + 1 amb ${r} ex.`,
+            campsExtra: 'Camps extra',
+            afegirCamp: '+ Afegir camp',
+            netejarCamps: 'Netejar camps',
+            clauPh: 'Clau (ex: Lot)',
+            valorPh: 'Valor',
+            abastAll: `Tots els ${unitPlural}`,
+            abastExcept: 'Tots menys l’últim',
+            abastOnly: 'Només l’últim',
+            generar: `Generar ${unitPlural}`,
+            generarSingular: `Generar ${unitSingular}`,
+            netejar: 'Netejar',
+            desar: 'Desar',
+            desant: 'Desant...',
+            imprimir: 'Imprimir',
+            historial: 'Historial desat',
+            buidar: 'Buidar',
+            afegirAdreca: 'Afegir adreça',
+            afegirBtn: 'Afegir',
+            buscar: 'Buscar adreces...',
+            senseAdreces: 'No hi ha adreces importades.',
+            quantitatLabel: `Quantitat ${unitSingular}`,
+            previewMeta: (c, tot) => `${c} ${unitPlural} · ${tot} unitats · ${formFormat === 'A' ? 'A4-A · 1/pàg' : 'A4-V · 2/pàg'}`,
+            footerCount: (c) => `${c} etiquetes llestes`,
+            noEtiquetes: `Omple el formulari i genera els ${unitPlural}.`,
+            sobraTitol: (n) => `Sobra un pic de ${n} exemplars`,
+            sobraDesc: (complets, perU, resta, total) => `Tens ${complets} ${unitPlural} complets de ${perU} ex. + ${resta} ex. solts. Total: ${total} ex. Cal decidir què fer amb el pic.`,
+            opcioAdd: (last) => `Afegir al últim ${unitSingular} complet (últim amb ${last} ex.)`,
+            opcioNew: (r) => `Crear un ${unitSingular} nou amb el pic (${r} ex.)`,
+            tancarSenseTriar: 'Tancar sense triar',
+            tancar: 'Tancar',
+            etiquetaXdeY: (x, y) => `Etiqueta ${x} / ${y}`,
+            esborrarEtiqueta: 'Esborrar etiqueta',
+            carregar: 'Carregar',
+            senseTitol: 'Sense títol',
+            senseDesti: 'Sense destí',
+            adrecesCounter: (n) => `${n} adreces`,
+            parserActiu: 'Parser natiu actiu',
+            noTrobat: "No s'ha trobat cap adreça a l'arxiu.",
+            importarParserMsg: (n) => `${n} adreces importades. Parser natiu actiu`,
+            netejarDesti: 'Netejar destinatari',
+            importarPlanning: 'IMPORTAR PLANNING',
+            esborrarAdreces: 'ESBORRAR ADRECES',
+            esborrarPlanning: 'ESBORRAR PLANNING',
+            direccBadge: (n) => `${n} direcc.`,
+            planningBadge: (n) => `${n} planning`,
+            verDirBtn: (n) => `Veure adreces · ${n}`,
+            formA: 'FORM-A4-A',
+            formV: 'FORM-A4-V',
+            planningImportMsg: (n, _sheetName, samples) => `${n} OTs importats de PLANNING${samples ? ` · Ex: ${samples}` : ''}`,
+            planningNoTrobat: "No s'han trobat OTs a PLANNING. Revisa que la pestanya es digui PLANNING",
+          },
+          CAST: {
+            appTitle: 'Gestor de Etiquetas',
+            novaEtiqueta: 'Nueva etiqueta',
+            tipusUnitat: 'Tipo de unidad',
+            palets: 'Palets',
+            caixes: 'Cajas',
+            titolLabel: 'Título',
+            titolPh: 'Ej: Ref. Producto / Cliente',
+            comandaLabel: 'Pedido / Albarán',
+            comandaPh: 'Ej: CMD-1234',
+            destiLabel: 'Destinatario',
+            destiPh: 'Nombre, dirección, observaciones...',
+            veureAdreces: 'Ver direcciones',
+            importarAdreces: 'IMPORTAR DIRECCIONES',
+            perUnitLabel: `Por ${unitSingular}`,
+            perUnitHint: `Ej. por ${unitSingular}`,
+            totalLabel: 'Total unidades',
+            totalHint: 'Ej: 100',
+            paletsComplets: `${UNIT_PLURAL} COMPLETOS`,
+            resta: (n) => `Resto: ${n} unidades`,
+            triaFeta: '¿Qué hacemos con el resto?',
+            addToLast: `Añadir al último ${unitSingular}`,
+            createNew: `Crear nuevo ${unitSingular}`,
+            triaAddMsg: (c, last, up) => `→ ${c} ${up}, último con ${last} ej.`,
+            triaNewMsg: (c, r, up) => `→ ${c} ${up} completos + 1 con ${r} ej.`,
+            campsExtra: 'Campos extra',
+            afegirCamp: '+ Añadir campo',
+            netejarCamps: 'Limpiar campos',
+            clauPh: 'Clave (ej: Lote)',
+            valorPh: 'Valor',
+            abastAll: `Todos los ${unitPlural}`,
+            abastExcept: 'Todos menos el último',
+            abastOnly: 'Solo el último',
+            generar: `Generar ${unitPlural}`,
+            generarSingular: `Generar ${unitSingular}`,
+            netejar: 'Limpiar',
+            desar: 'Guardar',
+            desant: 'Guardando...',
+            imprimir: 'Imprimir',
+            historial: 'Historial guardado',
+            buidar: 'Vaciar',
+            afegirAdreca: 'Añadir dirección',
+            afegirBtn: 'Añadir',
+            buscar: 'Buscar direcciones...',
+            senseAdreces: 'No hay direcciones importadas.',
+            quantitatLabel: `Cantidad ${unitSingular}`,
+            previewMeta: (c, tot) => `${c} ${unitPlural} · ${tot} unidades · ${formFormat === 'A' ? 'A4-A · 1/pág' : 'A4-V · 2/pág'}`,
+            footerCount: (c) => `${c} etiquetas listas`,
+            noEtiquetes: `Rellena el formulario y genera los ${unitPlural}.`,
+            sobraTitol: (n) => `Sobra un pico de ${n} ejemplares`,
+            sobraDesc: (complets, perU, resta, total) => `Tienes ${complets} ${unitPlural} completos de ${perU} ej. + ${resta} ej. sueltos. Total: ${total} ej. Debes decidir qué hacer con el pico.`,
+            opcioAdd: (last) => `Añadir al último ${unitSingular} completo (último con ${last} ej.)`,
+            opcioNew: (r) => `Crear un ${unitSingular} nuevo con el pico (${r} ej.)`,
+            tancarSenseTriar: 'Cerrar sin elegir',
+            tancar: 'Cerrar',
+            etiquetaXdeY: (x, y) => `Etiqueta ${x} / ${y}`,
+            esborrarEtiqueta: 'Borrar etiqueta',
+            carregar: 'Cargar',
+            senseTitol: 'Sin título',
+            senseDesti: 'Sin destino',
+            adrecesCounter: (n) => `${n} direcciones`,
+            parserActiu: 'Parser nativo activo',
+            noTrobat: 'No se ha encontrado ninguna dirección en el archivo.',
+            importarParserMsg: (n) => `${n} direcciones importadas. Parser nativo activo`,
+            netejarDesti: 'Limpiar destinatario',
+            importarPlanning: 'IMPORTAR PLANNING',
+            esborrarAdreces: 'BORRAR DIRECCIONES',
+            esborrarPlanning: 'BORRAR PLANNING',
+            direccBadge: (n) => `${n} direcc.`,
+            planningBadge: (n) => `${n} planning`,
+            verDirBtn: (n) => `Ver direcciones · ${n}`,
+            formA: 'FORM-A4-A',
+            formV: 'FORM-A4-V',
+            planningImportMsg: (n, _sheetName, samples) => `${n} OTs importados de PLANNING${samples ? ` · Ej: ${samples}` : ''}`,
+            planningNoTrobat: "No se han encontrado OTs en PLANNING. Revisa pestaña PLANNING",
+          },
+        };
+        return d[lang];
+      }, [lang, unitSingular, unitPlural, UnitSingular, UNIT_PLURAL, formFormat]);
+
+      useEffect(() => {
+        try {
+          const stored = localStorage.getItem('adreces_importades');
+          if (stored) { const parsed = JSON.parse(stored); if (Array.isArray(parsed)) setAdreces(parsed); }
+          const hist = localStorage.getItem('palet_historial');
+          if (hist) {
+            const p = JSON.parse(hist);
+            if (Array.isArray(p)) {
+              setHistorial(p.map((v, idx) => ({
+                id: v.id || `h-${idx}-${Date.now()}`, titol: v.titol || '', comanda: v.comanda || '',
+                destinatari: v.desti || v.destinatari || '', perUnit: v.perPalet || v.perUnit || '',
+                total: v.total || '', unitType: v.unitType || 'palet',
+                date: v.data || v.date || new Date().toISOString(), extraFields: v.campsExtra || v.extraFields || [],
+              })).slice(0, 50));
+            }
+          }
+          const pm = localStorage.getItem('planning_map');
+          if (pm) { const parsed = JSON.parse(pm); if (parsed && typeof parsed === 'object') setPlanningMap(parsed); }
+          const fmt = localStorage.getItem('form_format');
+          if (fmt === 'A' || fmt === 'V') setFormFormat(fmt);
+        } catch {}
+      }, []);
+
+      useEffect(() => { try { localStorage.setItem('adreces_importades', JSON.stringify(adreces)); } catch {} }, [adreces]);
+      useEffect(() => { try { localStorage.setItem('planning_map', JSON.stringify(planningMap)); } catch {} }, [planningMap]);
+      useEffect(() => { try { localStorage.setItem('form_format', formFormat); } catch {} }, [formFormat]);
+      useEffect(() => {
+        try {
+          const toStore = historial.map(h => ({ titol: h.titol, comanda: h.comanda, desti: h.destinatari, perPalet: h.perUnit, total: h.total, unitType: h.unitType, data: h.date, campsExtra: h.extraFields }));
+          localStorage.setItem('palet_historial', JSON.stringify(toStore));
+        } catch {}
+      }, [historial]);
+
+          useEffect(() => {
+      try {
+        document.body.setAttribute('data-format', formFormat);
+        let styleEl = document.getElementById('dynamic-page-orientation');
+        if (!styleEl) {
+          styleEl = document.createElement('style');
+          styleEl.id = 'dynamic-page-orientation';
+          document.head.appendChild(styleEl);
+        }
+        styleEl.textContent = formFormat === 'A'
+          ? '@page { size: A4 landscape; margin: 0; }'
+          : '@page { size: A4 portrait; margin: 0; }';
+      } catch {}
+    }, [formFormat]);
+
+
+      const perUnitNum = parseInt(perUnit) || 0;
+      const totalNum = parseInt(totalUnits) || 0;
+      const complets = perUnitNum > 0 ? Math.floor(totalNum / perUnitNum) : 0;
+      const resta = perUnitNum > 0 ? totalNum % perUnitNum : 0;
+
+      useEffect(() => { setTria(null); setShowSobraModal(false); }, [perUnit, totalUnits]);
+
+      const filteredAdreces = useMemo(() => {
+        const f = (dropdownFilter || destinatari).toLowerCase().trim();
+        if (!f) return adreces.slice(0, 20);
+        return adreces.filter(a => a.toLowerCase().includes(f)).slice(0, 30);
+      }, [adreces, dropdownFilter, destinatari]);
+
+      const filteredModalAdreces = useMemo(() => {
+        const f = addressSearch.toLowerCase().trim();
+        if (!f) return adreces;
+        return adreces.filter(a => a.toLowerCase().includes(f));
+      }, [adreces, addressSearch]);
+
+      const expectedCount = useMemo(() => {
+        if (!perUnitNum || !totalNum) return 0;
+        if (resta === 0) return complets;
+        if (tria === 'add') return complets === 0 ? 1 : complets;
+        if (tria === 'new') return complets + 1;
+        return complets + 1;
+      }, [perUnitNum, totalNum, complets, resta, tria]);
+
+      const generarLabel = expectedCount === 1 ? t.generarSingular : t.generar;
+
+      const currentPlanningMatch = useMemo(() => {
+        const input = comanda.trim();
+        if (!input) return null;
+        const cleanComanda = input.toLowerCase();
+        const cleanNoSpace = cleanComanda.replace(/\s/g, '');
+        const foundKey = Object.keys(planningMap).find(k => {
+          const kClean = k.trim().toLowerCase();
+          return kClean === cleanComanda || kClean.replace(/\s/g, '') === cleanNoSpace;
+        });
+        if (!foundKey) return null;
+        return { key: foundKey, entry: planningMap[foundKey] };
+      }, [comanda, planningMap]);
+
+      const handleDestiChange = (v) => {
+        setDestinatari(v); setDropdownFilter(v);
+        if (v.trim().length > 0 && adreces.length > 0) setShowDropdown(true);
+        else if (v.trim().length === 0) setShowDropdown(false);
+      };
+      const handleSelectAddress = (addr) => {
+        setDestinatari(addr); setShowDropdown(false); setDropdownFilter('');
+        setTimeout(() => {
+          if (firstEtiquetaRef.current) firstEtiquetaRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          else previewRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }, 100);
+      };
+
+      const handleImportFile = async (e) => {
+        const file = e.target.files?.[0]; if (!file) return;
+        setImportStatus(t.parserActiu + '...');
+        try {
+          let newAddrs = [];
+          const lowerName = file.name.toLowerCase();
+          if (lowerName.endsWith('.csv')) { newAddrs = getAddressesFromCSV(await file.text()); }
+          else {
+            try { newAddrs = await getAddressesFromXLSX(file); }
+            catch { newAddrs = getAddressesFromCSV(await file.text()); }
+          }
+          if (newAddrs.length === 0) { setImportStatus(t.noTrobat); setTimeout(() => setImportStatus(''), 4000); e.target.value = ''; return; }
+          const cleaned = newAddrs.map(a => a.replace(/\r/g, '').trim()).filter(a => a.length > 3);
+          setAdreces(prev => Array.from(new Set([...prev, ...cleaned])));
+          setImportStatus(t.importarParserMsg(cleaned.length));
+          setTimeout(() => setImportStatus(''), 4500);
+        } catch { setImportStatus(t.noTrobat); setTimeout(() => setImportStatus(''), 4000); }
+        e.target.value = '';
+      };
+
+      const handleImportPlanningFile = async (e) => {
+        const file = e.target.files?.[0]; if (!file) return;
+        setPlanningStatus('Llegint PLANNING...');
+        try {
+          let res;
+          if (file.name.toLowerCase().endsWith('.csv')) res = getPlanningFromCSV(await file.text());
+          else res = await getPlanningFromXLSX(file);
+          const keys = Object.keys(res.map).sort();
+          if (keys.length === 0) {
+            setPlanningStatus(t.planningNoTrobat);
+            setTimeout(() => setPlanningStatus(''), 6000);
+            e.target.value = '';
+            return;
+          }
+          setPlanningMap(prev => ({ ...prev, ...res.map }));
+          const sampleStr = keys.slice(0, 8).join(', ') + (keys.length > 8 ? '...' : '');
+          setPlanningStatus(t.planningImportMsg(keys.length, res.sheetName, sampleStr));
+          setTimeout(() => setPlanningStatus(''), 10000);
+        } catch (err) {
+          setPlanningStatus(err?.message || t.planningNoTrobat);
+          setTimeout(() => setPlanningStatus(''), 9000);
+        }
+        e.target.value = '';
+      };
+
+      const confirmEsborrarAdreces = () => {
+        setShowConfirmAdreces(false);
+        setAdreces([]);
+        try { localStorage.removeItem('adreces_importades'); } catch {}
+        setImportStatus(lang === 'CAT' ? 'Adreces esborrades' : 'Direcciones borradas');
+        setTimeout(() => setImportStatus(''), 3000);
+      };
+
+      const confirmEsborrarPlanning = () => {
+        setShowConfirmPlanning(false);
+        setPlanningMap({});
+        try { localStorage.removeItem('planning_map'); } catch {}
+        setPlanningStatus(lang === 'CAT' ? 'Planning esborrat' : 'Planning borrado');
+        setTimeout(() => setPlanningStatus(''), 3000);
+      };
+
+      const addExtraField = () => setExtraFields(prev => [...prev, { id: Math.random().toString(36).slice(2), clau: '', valor: '', abast: 'all' }]);
+      const updateExtraField = (id, patch) => setExtraFields(prev => prev.map(f => (f.id === id ? { ...f, ...patch } : f)));
+      const removeExtraField = (id) => setExtraFields(prev => prev.filter(f => f.id !== id));
+      const netejarCampsExtra = () => setExtraFields([]);
+
+      const generarEtiquetes = () => {
+        if (!perUnitNum || !totalNum) return;
+        if (resta > 0 && tria === null) { setShowSobraModal(true); return; }
+        const base = [];
+        for (let i = 0; i < complets; i++) base.push(perUnitNum);
+        if (resta > 0) {
+          if (tria === 'add' && base.length > 0) base[base.length - 1] += resta;
+          else base.push(resta);
+        }
+        if (base.length === 0 && totalNum > 0) base.push(totalNum);
+        const totalLabels = base.length;
+        const list = base.map((qty, idx) => {
+          const filteredExtras = extraFields.filter(ef => {
+            if (!ef.clau && !ef.valor) return false;
+            if (ef.abast === 'all') return true;
+            if (ef.abast === 'allExceptLast') return idx < totalLabels - 1;
+            if (ef.abast === 'onlyLast') return idx === totalLabels - 1;
+            return true;
+          });
+          let autoTitol = titol;
+          let extraFromPlanning = [];
+          if (comanda) {
+            const cleanComanda = comanda.trim().toLowerCase();
+            const cleanNoSpace = cleanComanda.replace(/\s/g, '');
+            const foundKey = Object.keys(planningMap).find(k => {
+              const kc = k.trim().toLowerCase();
+              return kc === cleanComanda || kc.replace(/\s/g, '') === cleanNoSpace;
+            });
+            if (foundKey) {
+              const pe = planningMap[foundKey];
+              if (!autoTitol && pe.titulo) autoTitol = pe.titulo;
+              if (pe.ean) extraFromPlanning.push({ id: 'ean-' + idx, clau: 'EAN', valor: pe.ean, abast: 'all' });
+            }
+          }
+          if (!autoTitol && currentPlanningMatch?.entry.titulo) autoTitol = currentPlanningMatch.entry.titulo;
+          return {
+            id: `${Date.now()}-${idx}`,
+            titol: autoTitol || t.senseTitol,
+            comanda: comanda || '-',
+            destinatari: destinatari || t.senseDesti,
+            quantitat: qty,
+            index: idx + 1,
+            total: totalLabels,
+            extraFields: [...filteredExtras, ...extraFromPlanning],
+            unitType,
+          };
+        });
+        setEtiquetes(list);
+        setTimeout(() => {
+          if (firstEtiquetaRef.current) firstEtiquetaRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          else previewRef.current?.scrollIntoView({ behavior: 'smooth' });
+        }, 50);
+      };
+
+      const netejar = () => {
+        setTitol(''); setComanda(''); setDestinatari('');
+        setPerUnit(''); setTotalUnits(''); setEtiquetes([]);
+        setTria(null); setShowSobraModal(false);
+      };
+
+      const handleDesar = () => {
+        if (!titol && !comanda && !destinatari) return;
+        setIsDesant(true);
+        const newItem = {
+          id: Math.random().toString(36).slice(2),
+          titol, comanda, destinatari, perUnit,
+          total: totalUnits, unitType,
+          date: new Date().toISOString(), extraFields
+        };
+        setHistorial(prev => [newItem, ...prev].slice(0, 50));
+        setTimeout(() => setIsDesant(false), 200);
+      };
+
+      const loadHistorial = (h) => {
+        setTitol(h.titol); setComanda(h.comanda); setDestinatari(h.destinatari);
+        setPerUnit(h.perUnit); setTotalUnits(h.total); setUnitType(h.unitType || 'palet');
+        if (h.extraFields) setExtraFields(h.extraFields.filter(f => f.clau !== 'EAN'));
+      };
+
+      const deleteHistorial = (id) => setHistorial(prev => prev.filter(h => h.id !== id));
+
+      const afegirNovaAdreca = () => {
+        const v = newAddressInput.trim(); if (!v) return;
+        const parts = v.split(/\n/).map(s => s.trim()).filter(Boolean);
+        const cleaned = (parts.length ? parts : [v]).map(s => s.replace(/\r/g, '').trim()).filter(Boolean);
+        setAdreces(prev => Array.from(new Set([...cleaned, ...prev])));
+        setNewAddressInput('');
+      };
+
+      const deleteEtiqueta = (id) => setEtiquetes(prev => prev.filter(e => e.id !== id));
+
+      const chunkSize = useMemo(() => formFormat === 'A' ? 1 : 2, [formFormat]);
+      const pages = useMemo(() => {
+        const arr = [];
+        for (let i = 0; i < etiquetes.length; i += chunkSize) arr.push(etiquetes.slice(i, i + chunkSize));
+        return arr;
+      }, [etiquetes, chunkSize]);
+
+      const imprimir = () => {
+        if (etiquetes.length === 0) return;
+        window.print();
+      };
+
+      const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+      const planningCount = Object.keys(planningMap).length;
+      const pillBtn = {
+        fontFamily: "'JetBrains Mono',monospace", fontWeight: 800, fontSize: '11px',
+        letterSpacing: '0.04em', textTransform: 'uppercase', padding: '7px 14px',
+        borderRadius: '999px', border: '1px solid transparent', display: 'inline-flex',
+        alignItems: 'center', gap: '6px', cursor: 'pointer',
+        boxShadow: '0 1px 2px rgba(0,0,0,0.08)', whiteSpace: 'nowrap'
+      };
+      const planningSampleKeys = useMemo(() => Object.keys(planningMap).slice(0, 5), [planningMap]);
+
+      return (
+        <div className="min-h-screen flex flex-col">
+          {/* HEADER */}
+          <header className="no-print sticky top-0 z-20 bg-[#FAF9F6]/90 backdrop-blur border-b border-[#E5E0D5] px-4 md:px-8 py-3">
+            <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 rounded-xl bg-black text-white flex items-center justify-center font-black text-base">
+                  🏷️
+                </div>
+                <div>
+                  <h1 className="text-lg font-extrabold tracking-tight leading-none">{t.appTitle}</h1>
+                  <p className="text-[11px] mono text-black/50 mt-0.5">
+                    {t.direccBadge(adreces.length)} · {t.planningBadge(planningCount)}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                {/* IMPORTAR ADRECES */}
+                <input ref={fileInputRef} type="file" accept=".xlsx,.xls,.csv" onChange={handleImportFile} className="hidden" />
+                <button onClick={() => fileInputRef.current?.click()} style={{ ...pillBtn, background: '#111', color: '#fff' }}>
+                  📥 {t.importarAdreces}
+                </button>
+                {adreces.length > 0 && (
+                  <button onClick={() => setShowConfirmAdreces(true)} style={{ ...pillBtn, background: '#fee2e2', color: '#b91c1c', borderColor: '#fecaca' }}>
+                    🗑️ {t.esborrarAdreces}
+                  </button>
+                )}
+
+                {/* IMPORTAR PLANNING */}
+                <input ref={planningInputRef} type="file" accept=".xlsx,.xls,.csv" onChange={handleImportPlanningFile} className="hidden" />
+                <button onClick={() => planningInputRef.current?.click()} style={{ ...pillBtn, background: '#2563eb', color: '#fff' }}>
+                  📋 {t.importarPlanning}
+                </button>
+                {planningCount > 0 && (
+                  <button onClick={() => setShowConfirmPlanning(true)} style={{ ...pillBtn, background: '#fee2e2', color: '#b91c1c', borderColor: '#fecaca' }}>
+                    🗑️ {t.esborrarPlanning}
+                  </button>
+                )}
+
+                {/* IDIOMA CAT / CAST */}
+                <div className="segmented" style={{ padding: '2px' }}>
+                  <button className={lang === 'CAT' ? 'active' : ''} onClick={() => setLang('CAT')} style={{ padding: '4px 10px', fontSize: '11px' }}>CAT</button>
+                  <button className={lang === 'CAST' ? 'active' : ''} onClick={() => setLang('CAST')} style={{ padding: '4px 10px', fontSize: '11px' }}>CAST</button>
+                </div>
+              </div>
+            </div>
+
+            {/* MISSATGES ESTAT IMPORTACIÓ */}
+            {(importStatus || planningStatus) && (
+              <div className="max-w-7xl mx-auto mt-2 flex flex-wrap gap-2">
+                {importStatus && <div className="text-xs mono bg-emerald-50 border border-emerald-200 text-emerald-800 px-3 py-1 rounded-full">{importStatus}</div>}
+                {planningStatus && <div className="text-xs mono bg-blue-50 border border-blue-200 text-blue-800 px-3 py-1 rounded-full">{planningStatus}</div>}
+              </div>
+            )}
+          </header>
+
+          {/* COS PRINCIPAL */}
+          <main className="flex-1 max-w-7xl w-full mx-auto px-4 md:px-8 py-6 grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+            {/* COLUMNA ESQUERRA: FORMULARI */}
+            <section className="no-print lg:col-span-5 space-y-5">
+              <div className="bg-white border border-[#E5E0D5] rounded-2xl p-5 shadow-sm space-y-4">
+                <div className="flex items-center justify-between">
+                  <h2 className="text-base font-bold">{t.novaEtiqueta}</h2>
+                  <div className="segmented" style={{ padding: '2px' }}>
+                    <button className={formFormat === 'V' ? 'active' : ''} onClick={() => setFormFormat('V')} style={{ padding: '4px 10px', fontSize: '11px' }}>{t.formV}</button>
+                    <button className={formFormat === 'A' ? 'active' : ''} onClick={() => setFormFormat('A')} style={{ padding: '4px 10px', fontSize: '11px' }}>{t.formA}</button>
+                  </div>
+                </div>
+
+                {/* TIPUS D'UNITAT */}
+                <div>
+                  <label className="block text-xs mono uppercase text-black/60 mb-1.5 font-semibold">{t.tipusUnitat}</label>
+                  <div className="segmented">
+                    <button className={unitType === 'palet' ? 'active' : ''} onClick={() => setUnitType('palet')}>🪵 {t.palets}</button>
+                    <button className={unitType === 'caixa' ? 'active' : ''} onClick={() => setUnitType('caixa')}>📦 {t.caixes}</button>
+                  </div>
+                </div>
+
+                {/* COMANDA / OT + MATCH PLANNING */}
+                <div>
+                  <label className="block text-xs mono uppercase text-black/60 mb-1 font-semibold">{t.comandaLabel}</label>
+                  <input
+                    type="text"
+                    className="input-modern"
+                    placeholder={t.comandaPh}
+                    value={comanda}
+                    onChange={(e) => setComanda(e.target.value)}
+                  />
+                  {currentPlanningMatch && (
+                    <div className="mt-1.5 p-2.5 rounded-xl bg-blue-50 border border-blue-200 text-xs flex items-center justify-between gap-2">
+                      <div>
+                        <span className="font-bold text-blue-900">OT {currentPlanningMatch.key}: </span>
+                        <span className="text-blue-800">{currentPlanningMatch.entry.titulo}</span>
+                        {currentPlanningMatch.entry.ean && <span className="ml-2 mono text-blue-600">[EAN: {currentPlanningMatch.entry.ean}]</span>}
+                                              {currentPlanningMatch.entry.ean && (
+                        <label className="mt-1.5 flex items-center gap-2 cursor-pointer text-blue-900 font-semibold select-none">
+                          <input
+                            type="checkbox"
+                            checked={showBarcode}
+                            onChange={(e) => setShowBarcode(e.target.checked)}
+                            className="accent-black w-3.5 h-3.5"
+                          />
+                          <span>{lang === 'CAT' ? 'Mostrar codi de barres' : 'Mostrar código de barras'}</span>
+                        </label>
+                      )}
+
+                      </div>
+                      {!titol && (
+                        <button
+                          onClick={() => setTitol(currentPlanningMatch.entry.titulo)}
+                          className="px-2.5 py-1 bg-blue-600 text-white rounded-full text-[11px] font-bold shrink-0"
+                        >
+                          Aplicar
+                        </button>
+                      )}
+                    </div>
+                  )}
+                  {planningCount > 0 && !currentPlanningMatch && comanda.trim() === '' && (
+                    <p className="text-[11px] mono text-black/40 mt-1">OTs carregades: {planningSampleKeys.join(', ')}...</p>
+                  )}
+                </div>
+
+                {/* TÍTOL */}
+                <div>
+                  <label className="block text-xs mono uppercase text-black/60 mb-1 font-semibold">{t.titolLabel}</label>
+                  <input
+                    type="text"
+                    className="input-modern"
+                    placeholder={t.titolPh}
+                    value={titol}
+                    onChange={(e) => setTitol(e.target.value)}
+                  />
+                </div>
+
+                {/* DESTINATARI + DROPDOWN */}
+                <div className="relative" ref={destiRef}>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="text-xs mono uppercase text-black/60 font-semibold">{t.destiLabel}</label>
+                    <div className="flex items-center gap-2">
+                      {destinatari && (
+                        <button onClick={() => setDestinatari('')} className="text-[11px] text-red-600 hover:underline">
+                          {t.netejarDesti}
+                        </button>
+                      )}
+                      <button
+                        onClick={() => setShowAddressModal(true)}
+                        className="text-[11px] mono font-bold bg-[#F2EFE9] hover:bg-[#E5E0D5] px-2.5 py-0.5 rounded-full"
+                      >
+                        📒 {t.verDirBtn(adreces.length)}
+                      </button>
+                    </div>
+                  </div>
+                  <textarea
+                    className="input-modern textarea-modern"
+                    placeholder={t.destiPh}
+                    value={destinatari}
+                    onFocus={() => adreces.length > 0 && setShowDropdown(true)}
+                    onChange={(e) => handleDestiChange(e.target.value)}
+                  />
+                  {showDropdown && filteredAdreces.length > 0 && (
+                    <div className="dropdown">
+                      <div className="p-2 border-b border-gray-200 flex justify-between items-center bg-gray-50 sticky top-0">
+                        <span className="text-[11px] mono font-bold text-gray-500">Suggeriments ({filteredAdreces.length})</span>
+                        <button onClick={() => setShowDropdown(false)} className="text-xs font-bold px-2">✕</button>
+                      </div>
+                      {filteredAdreces.map((addr, i) => (
+                        <button
+                          key={i}
+                          onClick={() => handleSelectAddress(addr)}
+                          className="w-full text-left px-3 py-2 text-sm hover:bg-gray-100 border-b border-gray-100 last:border-0 whitespace-pre-line"
+                        >
+                          {addr}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                {/* QUANTITATS */}
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs mono uppercase text-black/60 mb-1 font-semibold">{t.perUnitLabel}</label>
+                    <input
+                      type="number"
+                      min="1"
+                      className="input-modern"
+                      placeholder={t.perUnitHint}
+                      value={perUnit}
+                      onChange={(e) => setPerUnit(e.target.value)}
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs mono uppercase text-black/60 mb-1 font-semibold">{t.totalLabel}</label>
+                    <input
+                      type="number"
+                      min="1"
+                      className="input-modern"
+                      placeholder={t.totalHint}
+                      value={totalUnits}
+                      onChange={(e) => setTotalUnits(e.target.value)}
+                    />
+                  </div>
+                </div>
+
+                {/* RESUM DE CÀLCUL I PIC (RESTA) */}
+                {perUnitNum > 0 && totalNum > 0 && (
+                  <div className="p-3 rounded-xl bg-[#FAF9F6] border border-[#E5E0D5] space-y-2">
+                    <div className="flex items-center justify-between text-xs mono font-bold">
+                      <span>{complets} {t.paletsComplets}</span>
+                      {resta > 0 && <span className="text-amber-700 bg-amber-100 px-2 py-0.5 rounded-full">{t.resta(resta)}</span>}
+                    </div>
+
+                    {resta > 0 && (
+                      <div className="pt-1 space-y-1.5">
+                        <p className="text-xs font-semibold text-black/70">{t.triaFeta}</p>
+                        <div className="grid grid-cols-2 gap-2">
+                          <button
+                            onClick={() => setTria('add')}
+                            className={`p-2 rounded-xl text-xs font-semibold border text-left transition ${tria === 'add' ? 'bg-black text-white border-black' : 'bg-white border-gray-300 hover:border-black'}`}
+                          >
+                            ➕ {t.addToLast}
+                          </button>
+                          <button
+                            onClick={() => setTria('new')}
+                            className={`p-2 rounded-xl text-xs font-semibold border text-left transition ${tria === 'new' ? 'bg-black text-white border-black' : 'bg-white border-gray-300 hover:border-black'}`}
+                          >
+                            🆕 {t.createNew}
+                          </button>
+                        </div>
+                        {tria === 'add' && (
+                          <p className="text-xs mono text-emerald-700 font-bold">
+                            {t.triaAddMsg(complets === 0 ? 1 : complets, (complets === 0 ? 0 : perUnitNum) + resta, unitPlural)}
+                          </p>
+                        )}
+                        {tria === 'new' && (
+                          <p className="text-xs mono text-blue-700 font-bold">
+                            {t.triaNewMsg(complets, resta, unitPlural)}
+                          </p>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {/* CAMPS EXTRA */}
+                <div className="pt-2 border-t border-[#E5E0D5] space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs mono uppercase text-black/60 font-semibold">{t.campsExtra}</span>
+                    <div className="flex gap-2">
+                      {extraFields.length > 0 && (
+                        <button onClick={netejarCampsExtra} className="text-xs text-red-600 hover:underline">{t.netejarCamps}</button>
+                      )}
+                      <button onClick={addExtraField} className="text-xs font-bold bg-[#F2EFE9] hover:bg-[#E5E0D5] px-2.5 py-1 rounded-full">
+                        {t.afegirCamp}
+                      </button>
+                    </div>
+                  </div>
+
+                  {extraFields.map((ef) => (
+                    <div key={ef.id} className="p-2.5 rounded-xl bg-[#FAF9F6] border border-[#E5E0D5] space-y-2">
+                      <div className="flex gap-2">
+                        <input
+                          type="text"
+                          placeholder={t.clauPh}
+                          className="input-modern !py-1.5 !text-xs"
+                          value={ef.clau}
+                          onChange={(e) => updateExtraField(ef.id, { clau: e.target.value })}
+                        />
+                        <input
+                          type="text"
+                          placeholder={t.valorPh}
+                          className="input-modern !py-1.5 !text-xs"
+                          value={ef.valor}
+                          onChange={(e) => updateExtraField(ef.id, { valor: e.target.value })}
+                        />
+                        <button onClick={() => removeExtraField(ef.id)} className="px-2 text-red-600 font-bold">✕</button>
+                      </div>
+                      <select
+                        value={ef.abast}
+                        onChange={(e) => updateExtraField(ef.id, { abast: e.target.value })}
+                        className="input-modern !py-1 !text-xs"
+                      >
+                        <option value="all">{t.abastAll}</option>
+                        <option value="allExceptLast">{t.abastExcept}</option>
+                        <option value="onlyLast">{t.abastOnly}</option>
+                      </select>
+                    </div>
+                  ))}
+                </div>
+
+                {/* BOTONS ACCIÓ PRINCIPAL */}
+                <div className="pt-2 flex flex-wrap gap-2">
+                  <button onClick={generarEtiquetes} disabled={!perUnitNum || !totalNum} className="btn-primary flex-1">
+                    ⚡ {generarLabel}
+                  </button>
+                  <button onClick={handleDesar} disabled={isDesant} className="btn-secondary">
+                    💾 {isDesant ? t.desant : t.desar}
+                  </button>
+                  <button onClick={netejar} className="btn-secondary">
+                    🧹 {t.netejar}
+                  </button>
+                </div>
+              </div>
+
+              {/* HISTORIAL DESAT */}
+              {historial.length > 0 && (
+                <div className="bg-white border border-[#E5E0D5] rounded-2xl p-5 shadow-sm space-y-3">
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-sm font-bold">{t.historial} ({historial.length})</h3>
+                    <button onClick={() => setHistorial([])} className="text-xs text-red-600 hover:underline">{t.buidar}</button>
+                  </div>
+                  <div className="space-y-2 max-h-60 overflow-y-auto pr-1">
+                    {historial.map((h) => (
+                      <div key={h.id} className="p-2.5 rounded-xl border border-[#E5E0D5] hover:border-black flex items-center justify-between gap-2">
+                        <div className="min-w-0">
+                          <p className="text-xs font-bold truncate">{h.titol || t.senseTitol}</p>
+                          <p className="text-[11px] mono text-black/50 truncate">
+                            {h.comanda || '-'} · {h.total} ex. ({h.perUnit}/{h.unitType === 'caixa' ? 'cx' : 'pal'})
+                          </p>
+                        </div>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <button onClick={() => loadHistorial(h)} className="px-2.5 py-1 bg-black text-white rounded-full text-[11px] font-semibold">
+                            {t.carregar}
+                          </button>
+                          <button onClick={() => deleteHistorial(h.id)} className="px-1.5 py-1 text-red-600 text-xs font-bold">✕</button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </section>
+
+            {/* COLUMNA DRETA: PREVISUALITZACIÓ I IMPRESSIÓ */}
+            <section className="lg:col-span-7 space-y-4" ref={previewRef}>
+              <div className="no-print bg-white border border-[#E5E0D5] rounded-2xl p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h2 className="text-sm font-bold">{t.footerCount(etiquetes.length)}</h2>
+                  {etiquetes.length > 0 && (
+                    <p className="text-xs mono text-black/50">{t.previewMeta(etiquetes.length, totalNum)}</p>
+                  )}
+                </div>
+                <button onClick={imprimir} disabled={etiquetes.length === 0} className="btn-primary">
+                  🖨️ {t.imprimir}
+                </button>
+              </div>
+
+              {etiquetes.length === 0 ? (
+                <div className="no-print bg-white border border-dashed border-[#E5E0D5] rounded-2xl p-12 text-center text-black/40">
+                  <p className="text-sm font-medium">{t.noEtiquetes}</p>
+                </div>
+              ) : (
+                <div className="preview-container">
+                  <div className="etiquetes-pages">
+                    {pages.map((pageEtiquetes, pIdx) => (
+                      <div key={pIdx} className={`page ${formFormat === 'A' ? 'page-a4-a' : 'page-a4-v'}`}>
+                        {pageEtiquetes.map((et, eIdx) => {
+                          const isFirst = pIdx === 0 && eIdx === 0;
+                          const eanField = et.extraFields?.find(f => f.clau?.toUpperCase() === 'EAN');
+                          const otherExtras = et.extraFields?.filter(f => f.clau?.toUpperCase() !== 'EAN') || [];
+                          const uLabel = getUnitLabel(lang, et.unitType || unitType, false);
+
+                          return (
+                            <div key={et.id} ref={isFirst ? firstEtiquetaRef : null} className="etiqueta">
+                              {/* BARRA SUPERIOR NOMÉS PANTALLA */}
+                              <div className="no-print flex justify-between items-center text-[10px] mono text-black/40 pb-1">
+                                <span>{t.etiquetaXdeY(et.index, et.total)}</span>
+                                <button onClick={() => deleteEtiqueta(et.id)} className="text-red-500 hover:underline">{t.esborrarEtiqueta}</button>
+                              </div>
+
+                              {/* TÍTOL */}
+                              <div className="field-box title-box">
+                                <div className="field-label"><span className="icon">📌</span> {t.titolLabel}</div>
+                                <div className="field-value titulo-real">{et.titol}</div>
+                              </div>
+
+                              {/* DESTINATARI */}
+                              <div className="field-box address-box">
+                                <div className="field-label"><span className="icon">📍</span> {t.destiLabel}</div>
+                                <div className="field-value">{et.destinatari}</div>
+                              </div>
+
+                              {/* COMANDA + EAN */}
+                              <div className="dual-row">
+                                <div className="small-box pedido-box">
+                                  <div className="field-label"><span className="icon">📄</span> {t.comandaLabel}</div>
+                                  <div className="field-value">{et.comanda}</div>
+                                </div>
+                                                          {eanField && (
+                            <div className="small-box ean-box" style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
+                              <div style={{ display: 'flex', flexDirection: 'column' }}>
+                                <span className="mono">EAN</span>
+                                <span>{eanField.valor}</span>
+                              </div>
+                              {showBarcode && <Ean13Barcode code={eanField.valor} />}
+                            </div>
+                          )}
+
+                              </div>
+
+                              {/* CAMPS EXTRA */}
+                              {otherExtras.length > 0 && (
+                                <div className="extra-fields-container">
+                                  <div className="extra-grid">
+                                    {otherExtras.map((ef) => (
+                                      <div key={ef.id} className="field-box">
+                                        <div className="mono">{ef.clau}</div>
+                                        <div>{ef.valor}</div>
+                                      </div>
+                                    ))}
+                                  </div>
+                                </div>
+                              )}
+
+                              {/* PEU D'ETIQUETA: QUANTITAT + BADGE PALET X / Y */}
+                              <div className="main-row">
+                                <div className="main-left">
+                                  <span className="quantitat-label">{t.quantitatLabel}</span>
+                                  <span className="exemplars">{et.quantitat}</span>
+                                </div>
+                                <div className="palet-badge-large">
+                                  {capitalize(uLabel)} {et.index} / {et.total}
+                                </div>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </section>
+          </main>
+
+          {/* MODAL PIC / SOBRANT */}
+          {showSobraModal && (
+            <div className="no-print fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
+              <div className="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl border border-[#E5E0D5]">
+                <h3 className="text-lg font-extrabold">{t.sobraTitol(resta)}</h3>
+                <p className="text-sm text-black/70">{t.sobraDesc(complets, perUnitNum, resta, totalNum)}</p>
+                <div className="space-y-2">
+                  <button
+                    onClick={() => { setTria('add'); setShowSobraModal(false); }}
+                    className="w-full p-3 rounded-xl border border-black bg-black text-white text-sm font-semibold text-left"
+                  >
+                    ➕ {t.opcioAdd((complets === 0 ? 0 : perUnitNum) + resta)}
+                  </button>
+                  <button
+                    onClick={() => { setTria('new'); setShowSobraModal(false); }}
+                    className="w-full p-3 rounded-xl border border-gray-300 hover:border-black text-sm font-semibold text-left"
+                  >
+                    🆕 {t.opcioNew(resta)}
+                  </button>
+                </div>
+                <button onClick={() => setShowSobraModal(false)} className="w-full text-xs text-black/50 hover:text-black pt-1">
+                  {t.tancarSenseTriar}
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* MODAL GESTIÓ D'ADRECES */}
+          {showAddressModal && (
+            <div className="no-print fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
+              <div className="bg-white rounded-2xl max-w-2xl w-full p-6 space-y-4 shadow-2xl border border-[#E5E0D5] max-h-[85vh] flex flex-col">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-lg font-extrabold">{t.veureAdreces} ({adreces.length})</h3>
+                  <button onClick={() => setShowAddressModal(false)} className="text-sm font-bold px-3 py-1 rounded-full bg-gray-100">✕</button>
+                </div>
+
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    className="input-modern"
+                    placeholder={t.afegirAdreca}
+                    value={newAddressInput}
+                    onChange={(e) => setNewAddressInput(e.target.value)}
+                  />
+                  <button onClick={afegirNovaAdreca} className="btn-primary shrink-0">{t.afegirBtn}</button>
+                </div>
+
+                <input
+                  type="text"
+                  className="input-modern"
+                  placeholder={t.buscar}
+                  value={addressSearch}
+                  onChange={(e) => setAddressSearch(e.target.value)}
+                />
+
+                <div className="flex-1 overflow-y-auto space-y-2 pr-1">
+                  {filteredModalAdreces.length === 0 ? (
+                    <p className="text-sm text-center text-black/40 py-8">{t.senseAdreces}</p>
+                  ) : (
+                    filteredModalAdreces.map((addr, idx) => (
+                      <div key={idx} className="p-3 rounded-xl border border-[#E5E0D5] flex items-center justify-between gap-3">
+                        <span className="text-sm whitespace-pre-line">{addr}</span>
+                        <div className="flex gap-2 shrink-0">
+                          <button
+                            onClick={() => { handleSelectAddress(addr); setShowAddressModal(false); }}
+                            className="px-3 py-1 bg-black text-white rounded-full text-xs font-semibold"
+                          >
+                            {t.carregar}
+                          </button>
+                          <button
+                            onClick={() => setAdreces(prev => prev.filter(a => a !== addr))}
+                            className="px-2 py-1 text-red-600 text-xs font-bold"
+                          >
+                            ✕
+                          </button>
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* MODAL CONFIRMACIÓ ESBORRAR ADRECES */}
+          {showConfirmAdreces && (
+            <div className="no-print fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+              <div className="bg-white rounded-2xl p-6 max-w-sm w-full space-y-4">
+                <h4 className="font-bold text-base">{t.esborrarAdreces}?</h4>
+                <div className="flex gap-2 justify-end">
+                  <button onClick={() => setShowConfirmAdreces(false)} className="btn-secondary">{t.tancar}</button>
+                  <button onClick={confirmEsborrarAdreces} className="btn-primary !bg-red-600 !border-red-600">Sí, esborrar</button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* MODAL CONFIRMACIÓ ESBORRAR PLANNING */}
+          {showConfirmPlanning && (
+            <div className="no-print fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+              <div className="bg-white rounded-2xl p-6 max-w-sm w-full space-y-4">
+                <h4 className="font-bold text-base">{t.esborrarPlanning}?</h4>
+                <div className="flex gap-2 justify-end">
+                  <button onClick={() => setShowConfirmPlanning(false)} className="btn-secondary">{t.tancar}</button>
+                  <button onClick={confirmEsborrarPlanning} className="btn-primary !bg-red-600 !border-red-600">Sí, esborrar</button>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+            const start = () => {
+      if (window.ReactDOM && window.React) {
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+      } else {
+        setTimeout(start, 50);
+      }
+    };
+    start();
+
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+
+  </script>
+</body>
+</html>

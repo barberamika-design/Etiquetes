@@ -1,0 +1,17 @@
+{
+  "name": "Gestor d’Etiquetes",
+  "short_name": "Etiquetes",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#FAF9F6",
+  "theme_color": "#0F0F0F",
+  "orientation": "any",
+    "icons": [
+    {
+      "src": "./icona.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
